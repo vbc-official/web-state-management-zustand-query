@@ -1,0 +1,17 @@
+{
+  "name": "web-state-management-zustand-query",
+  "displayName": "Client and Server State with TanStack Query and Zustand (Quản lý Client và Server State với TanStack Query và Zustand)",
+  "version": "1.0.0",
+  "author": {
+    "name": "Vietnam Enterprise Community Development Co., Ltd. (VBC)",
+    "url": "https://github.com/vbc-official"
+  },
+  "repository": "https://github.com/vbc-official/web-state-management-zustand-query",
+  "homepage": "https://github.com/vbc-official",
+  "description": "Client and Server State with TanStack Query and Zustand | Quản lý Client và Server State với TanStack Query và Zustand - Tách bạch server state bất đồng bộ và client UI state đồng bộ",
+  "logo": "assets/icon.svg",
+  "suggestedPrompts": [
+    "Apply web-state-management-zustand-query (Quản lý Client và Server State với TanStack Query và Zustand) to my current task",
+    "Validate inputs and checklist for web-state-management-zustand-query"
+  ]
+}

@@ -1,0 +1,142 @@
+#!/usr/bin/env node
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+
+const SKILL_SPEC = {
+  "id": "005",
+  "slug": "web-state-management-zustand-query",
+  "title": "Client and Server State with TanStack Query and Zustand",
+  "description": "Separates asynchronous server state from synchronous client UI state using TanStack Query for caching/mutations and Zustand for lightweight store slices with selector-based subscriptions.",
+  "category": "Frontend & Web Engineering",
+  "language": "en",
+  "nd30Compliant": false,
+  "inputsRequired": [
+    {
+      "field": "State Inventory",
+      "detail": "List of server resources (API endpoints) and client UI states (modals, filters, selections, persisted preferences)."
+    },
+    {
+      "field": "Package Versions",
+      "detail": "Installed versions of `@tanstack/react-query` (v4/v5) and `zustand` (v4/v5), plus SSR framework if applicable."
+    },
+    {
+      "field": "Freshness & Offline Needs",
+      "detail": "Expected `staleTime`, `gcTime`, polling intervals, and whether mutations require optimistic UI."
+    },
+    {
+      "field": "Auth & Multi-Tab Rules",
+      "detail": "How logout clears caches and whether state must persist to `localStorage` or sync across browser tabs."
+    }
+  ],
+  "workflowSteps": [
+    {
+      "stepTitle": "Classify State Ownership",
+      "actions": [
+        "Audit every state variable and assign it to one of four owners: Server Cache (TanStack Query), URL (`searchParams`), Local Component (`useState`), or Client Store (Zustand).",
+        "Remove redundant `isLoading` / `error` / `data` boilerplate from client stores."
+      ]
+    },
+    {
+      "stepTitle": "Build Typed Query Key Factories and Hooks",
+      "actions": [
+        "Create hierarchical query key factories (e.g., `orderKeys.all`, `orderKeys.list(filters)`, `orderKeys.detail(id)`).",
+        "Configure `QueryClient` defaults (`staleTime`, `retry` policy excluding 4xx errors) and wrap fetchers in typed custom hooks."
+      ]
+    },
+    {
+      "stepTitle": "Implement Mutations with Invalidation or Optimistic Rollback",
+      "actions": [
+        "Use `useMutation` with `onSuccess` invalidating targeted query keys via `queryClient.invalidateQueries`.",
+        "For instant UI feedback, implement `onMutate` (`cancelQueries`, snapshot previous cache, `setQueryData`), `onError` rollback, and `onSettled` refetch."
+      ]
+    },
+    {
+      "stepTitle": "Structure Modular Zustand Stores",
+      "actions": [
+        "Create focused stores or slice-based stores with actions colocated inside the store definition.",
+        "Use `persist` middleware selectively with `partialize` so ephemeral flags never pollute `localStorage`, and handle SSR hydration safely."
+      ]
+    },
+    {
+      "stepTitle": "Verify Cache Lifecycle and Render Performance",
+      "actions": [
+        "Ensure user sign-out calls `queryClient.clear()` and resets sensitive Zustand slices.",
+        "Inspect TanStack Query Devtools and React Profiler to verify deduped requests and minimal component re-renders."
+      ]
+    }
+  ],
+  "rules": [
+    "Selector Rule: never call `const state = useStore()` without a selector; always select primitives or use `useShallow` for multi-field picks.",
+    "4xx Retry Rule: disable automatic query retries on HTTP 400, 401, 403, and 404 responses to avoid hammering failing endpoints.",
+    "SSR Isolation Rule: in Next.js or SSR apps, instantiate `QueryClient` and Zustand stores per request or via Context Provider to prevent cross-user state leakage."
+  ],
+  "pitfalls": [
+    "Syncing TanStack Query `data` into Zustand inside a `useEffect`, creating stale dual sources of truth and extra render cycles.",
+    "Using unstable inline objects in query keys without deterministic property serialization, or forgetting filter params in the key.",
+    "Returning new object/array literals from a Zustand selector without `useShallow`, triggering infinite re-render loops in Zustand v5."
+  ],
+  "checklist": [
+    "Typed query key factory and custom query/mutation hooks.",
+    "Global `QueryClient` configuration with error-aware retry and logout reset.",
+    "Focused Zustand store(s) with atomic selectors and safe persistence.",
+    "Verified optimistic mutation rollback and zero duplicate network fetches."
+  ]
+};
+
+function buildTemplate() {
+  const tpl = {};
+  for (const item of SKILL_SPEC.inputsRequired) {
+    tpl[item.field] = "";
+  }
+  return tpl;
+}
+
+function validateInput(payload) {
+  const present = [];
+  const missing = [];
+  for (const item of SKILL_SPEC.inputsRequired) {
+    const val = payload[item.field];
+    if (val === undefined || val === null || String(val).trim() === "") missing.push(item.field);
+    else present.push(item.field);
+  }
+  const total = SKILL_SPEC.inputsRequired.length;
+  const score = total > 0 ? Math.round((present.length / total) * 1000) / 10 : 100;
+  return { slug: SKILL_SPEC.slug, ready: missing.length === 0, readinessPercent: score, presentFields: present, missingFields: missing };
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const tplIdx = args.indexOf("--template");
+  if (tplIdx !== -1 && args[tplIdx + 1]) {
+    const target = path.resolve(args[tplIdx + 1]);
+    fs.writeFileSync(target, JSON.stringify(buildTemplate(), null, 2) + "\n", "utf8");
+    console.log("Created template:", target);
+    return;
+  }
+  const valIdx = args.indexOf("--validate");
+  if (valIdx !== -1 && args[valIdx + 1]) {
+    const result = validateInput(JSON.parse(fs.readFileSync(path.resolve(args[valIdx + 1]), "utf8")));
+    console.log(JSON.stringify(result, null, 2));
+    if (!result.ready) process.exitCode = 2;
+    return;
+  }
+  if (args.includes("--checklist")) {
+    SKILL_SPEC.checklist.forEach((item, i) => console.log(`${i + 1}. [ ] ${item}`));
+    return;
+  }
+  console.log(JSON.stringify({
+    id: SKILL_SPEC.id,
+    slug: SKILL_SPEC.slug,
+    title: SKILL_SPEC.title,
+    category: SKILL_SPEC.category,
+    requiredFields: SKILL_SPEC.inputsRequired.map((x) => x.field),
+  }, null, 2));
+}
+
+if (require.main === module) {
+  main();
+}
+
+module.exports = { SKILL_SPEC, buildTemplate, validateInput };
